@@ -1,0 +1,1016 @@
+/*
+ * CellSim styles.
+ *
+ * Colour roles come from a validated data-viz palette. The two path series
+ * (blue = truth, aqua = estimate) and status-critical red were checked with the
+ * palette validator in both modes (all-pairs); two results carry obligations
+ * that the components honour:
+ *
+ *  - LIGHT: aqua sits at 2.74:1 against the surface, below 3:1. The relief rule
+ *    applies, so both paths are directly labelled on the map and the CDR table
+ *    view exists — identity never rests on the fill alone.
+ *  - DARK: critical-red vs aqua lands in the 6-8 CVD band (deutan 7.2), so CEIR
+ *    flags always ship an icon + text label, never colour alone.
+ *
+ * The estimated path is additionally dashed, so truth vs estimate is
+ * distinguishable without colour at all.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* Surfaces & chrome */
+  --surface-1: #fcfcfb;
+  --page-plane: #f9f9f7;
+  --surface-sunken: #f2f2ef;
+  --text-primary: #0b0b0b;
+  --text-secondary: #52514e;
+  --text-muted: #898781;
+  --gridline: #e1e0d9;
+  --baseline: #c3c2b7;
+  --border: rgba(11, 11, 11, 0.1);
+
+  /* Series */
+  --series-truth: #2a78d6;
+  --series-estimate: #1baf7a;
+
+  /* Status (fixed, never themed) */
+  --status-good: #0ca30c;
+  --status-warning: #fab219;
+  --status-critical: #d03b3b;
+
+  /* Signal-strength ramp (sequential blue, light -> dark) */
+  --signal-100: #cde2fb;
+  --signal-250: #86b6ef;
+  --signal-400: #3987e5;
+  --signal-550: #1c5cab;
+
+  --radius: 8px;
+  --radius-sm: 4px;
+  --font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme='light'])) {
+    color-scheme: dark;
+    --surface-1: #1a1a19;
+    --page-plane: #0d0d0d;
+    --surface-sunken: #232322;
+    --text-primary: #ffffff;
+    --text-secondary: #c3c2b7;
+    --text-muted: #898781;
+    --gridline: #2c2c2a;
+    --baseline: #383835;
+    --border: rgba(255, 255, 255, 0.1);
+    --series-truth: #3987e5;
+    --series-estimate: #199e70;
+    --signal-100: #184f95;
+    --signal-250: #256abf;
+    --signal-400: #3987e5;
+    --signal-550: #86b6ef;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --surface-1: #1a1a19;
+  --page-plane: #0d0d0d;
+  --surface-sunken: #232322;
+  --text-primary: #ffffff;
+  --text-secondary: #c3c2b7;
+  --text-muted: #898781;
+  --gridline: #2c2c2a;
+  --baseline: #383835;
+  --border: rgba(255, 255, 255, 0.1);
+  --series-truth: #3987e5;
+  --series-estimate: #199e70;
+  --signal-100: #184f95;
+  --signal-250: #256abf;
+  --signal-400: #3987e5;
+  --signal-550: #86b6ef;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  background: var(--page-plane);
+  color: var(--text-primary);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* --------------------------------------------------------------------------
+   Layout
+   -------------------------------------------------------------------------- */
+
+.app {
+  max-width: 1560px;
+  margin: 0 auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.app-header h1 {
+  font-size: 20px;
+  font-weight: 650;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+.app-header .subtitle {
+  color: var(--text-secondary);
+  font-size: 13px;
+  margin: 0;
+}
+
+.sim-badge {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 1100px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.panel {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  min-width: 0;
+}
+
+.panel-title {
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  margin: 0 0 2px;
+}
+
+.panel-note {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin: 0 0 12px;
+}
+
+/* --------------------------------------------------------------------------
+   Map
+
+   The SVG viewBox is in PIXEL space (see lib/project.ts), not simulation
+   metres, so every stroke width and font size below is a real rendered pixel
+   and the mark specs (2px lines, >=8px markers, 2px surface ring) hold at any
+   container width. max-width caps the upscale.
+   -------------------------------------------------------------------------- */
+
+.map-panel {
+  padding: 14px 16px 10px;
+}
+
+.map-figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.map-svg {
+  display: block;
+  width: 100%;
+  max-width: 760px;
+  height: auto;
+  font-family: var(--font);
+  background: var(--surface-1);
+  border-radius: var(--radius-sm);
+  overflow: visible;
+}
+
+.map-frame {
+  fill: none;
+  stroke: var(--baseline);
+  stroke-width: 1;
+}
+
+.grid-line {
+  stroke: var(--gridline);
+  stroke-width: 1;
+}
+
+.grid-tick {
+  fill: var(--text-muted);
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+
+.coverage-fill {
+  fill: none;
+  stroke: var(--baseline);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+  stroke-opacity: 0.7;
+}
+
+/* Circle of radius = range ESTIMATED from RSSI. Their common intersection is
+   exactly what the solver hunts for; under noise they never meet at a point,
+   which is the whole lesson of the noise slider. */
+.range-circle {
+  fill: none;
+  stroke: var(--series-truth);
+  stroke-width: 1;
+  stroke-opacity: 0.4;
+}
+
+.range-circle.is-serving {
+  stroke-width: 1.5;
+  stroke-opacity: 0.7;
+}
+
+/* Link from handset to a reporting cell; opacity encodes signal strength. */
+.signal-link {
+  stroke: var(--series-truth);
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+
+.tower-mast {
+  stroke: var(--text-muted);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.tower-body {
+  fill: var(--surface-1);
+  stroke: var(--text-muted);
+  stroke-width: 1.5;
+}
+
+.tower-body.is-reporting {
+  stroke: var(--text-secondary);
+}
+
+.tower-body.is-serving {
+  fill: var(--series-truth);
+  stroke: var(--surface-1);
+  stroke-width: 2;
+}
+
+.tower-label {
+  fill: var(--text-muted);
+  font-size: 9px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+
+.tower-label.is-serving {
+  fill: var(--text-primary);
+}
+
+.path-truth {
+  fill: none;
+  stroke: var(--series-truth);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+/* Dashed, so truth vs estimate survives with no colour perception at all. */
+.path-estimate {
+  fill: none;
+  stroke: var(--series-estimate);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.path-trail {
+  stroke-opacity: 0.3;
+}
+
+/* The full route, drawn faintly ahead of the playhead so the map keeps a
+   stable extent instead of growing as the trail advances. */
+.path-ghost {
+  stroke: var(--baseline);
+  stroke-opacity: 0.4;
+  stroke-width: 1;
+}
+
+.error-connector {
+  stroke: var(--status-critical);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+  stroke-opacity: 0.9;
+}
+
+.marker-ring {
+  stroke: var(--surface-1);
+  stroke-width: 2;
+}
+
+.marker-truth {
+  fill: var(--series-truth);
+}
+
+.marker-estimate {
+  fill: var(--series-estimate);
+}
+
+.marker-flagged {
+  fill: none;
+  stroke: var(--status-critical);
+  stroke-width: 1.5;
+}
+
+.map-direct-label {
+  font-size: 10px;
+  font-weight: 650;
+  paint-order: stroke;
+  stroke: var(--surface-1);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.map-direct-label.for-truth {
+  fill: var(--series-truth);
+}
+
+.map-direct-label.for-estimate {
+  fill: var(--series-estimate);
+}
+
+/* CEIR flag on the live marker — icon + text, so the alert never rests on the
+   red ring alone (dark-mode red vs aqua sits in the CVD warn band). */
+.map-flag-label {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  fill: var(--status-critical);
+  paint-order: stroke;
+  stroke: var(--surface-1);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.map-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding-top: 10px;
+  margin-top: 4px;
+  border-top: 1px solid var(--border);
+  width: 100%;
+}
+
+/* --------------------------------------------------------------------------
+   Legend
+   -------------------------------------------------------------------------- */
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.legend-swatch {
+  width: 18px;
+  height: 3px;
+  border-radius: 2px;
+  flex: none;
+}
+
+.legend-swatch.dashed {
+  background: repeating-linear-gradient(
+    to right,
+    currentColor 0 5px,
+    transparent 5px 9px
+  );
+  height: 3px;
+}
+
+.legend-swatch.solid {
+  background: currentColor;
+}
+
+.legend-swatch.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.legend-swatch.ring {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--surface-1);
+  border: 1.5px solid currentColor;
+}
+
+.legend-item.truth {
+  color: var(--series-truth);
+}
+.legend-item.estimate {
+  color: var(--series-estimate);
+}
+.legend-item.critical {
+  color: var(--status-critical);
+}
+.legend-item.neutral {
+  color: var(--text-muted);
+}
+
+.legend-item .legend-text {
+  color: var(--text-secondary);
+}
+
+/* --------------------------------------------------------------------------
+   Stat tiles
+   -------------------------------------------------------------------------- */
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 1px;
+  background: var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.stat-tile {
+  background: var(--surface-1);
+  padding: 10px 12px;
+}
+
+.stat-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 3px;
+  white-space: nowrap;
+}
+
+.stat-value {
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.stat-value .unit {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  margin-left: 2px;
+}
+
+.stat-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 1px;
+}
+
+.stat-tile.accent-truth .stat-value {
+  color: var(--series-truth);
+}
+.stat-tile.accent-estimate .stat-value {
+  color: var(--series-estimate);
+}
+
+/* --------------------------------------------------------------------------
+   Controls
+   -------------------------------------------------------------------------- */
+
+.control-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px 20px;
+}
+
+.control {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.control-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.control-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.control-value {
+  font-size: 12px;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.control-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+input[type='range'] {
+  width: 100%;
+  accent-color: var(--series-truth);
+  margin: 0;
+  cursor: pointer;
+}
+
+select,
+input[type='text'] {
+  font-family: var(--font);
+  font-size: 13px;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-1);
+  color: var(--text-primary);
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+button {
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 550;
+  padding: 6px 13px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--surface-sunken);
+}
+
+button.primary {
+  background: var(--series-truth);
+  border-color: var(--series-truth);
+  color: #ffffff;
+}
+
+button.primary:hover {
+  filter: brightness(1.08);
+}
+
+button.danger {
+  border-color: var(--status-critical);
+  color: var(--status-critical);
+}
+
+button.danger.is-active {
+  background: var(--status-critical);
+  border-color: var(--status-critical);
+  color: #ffffff;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--series-truth);
+  outline-offset: 2px;
+}
+
+.checkbox-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.scrubber {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.scrubber input[type='range'] {
+  flex: 1;
+}
+
+.scrubber .clock {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   RSSI panel
+   -------------------------------------------------------------------------- */
+
+.rssi-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.rssi-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 10px;
+  align-items: baseline;
+}
+
+.rssi-name {
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rssi-name .cell-id {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.serving-badge {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: var(--series-truth);
+  color: #ffffff;
+  flex: none;
+}
+
+.rssi-figures {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.rssi-figures .est {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+/* Magnitude is carried by bar length; a single hue, not a colour ramp. */
+.rssi-track {
+  grid-column: 1 / -1;
+  height: 6px;
+  background: var(--surface-sunken);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.rssi-fill {
+  height: 100%;
+  background: var(--signal-400);
+  border-radius: 3px;
+  transition: width 90ms linear;
+}
+
+.rssi-empty {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+/* --------------------------------------------------------------------------
+   Error chart
+   -------------------------------------------------------------------------- */
+
+.chart-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.chart-grid {
+  stroke: var(--gridline);
+  stroke-width: 1;
+}
+
+.chart-axis {
+  stroke: var(--baseline);
+  stroke-width: 1;
+}
+
+.chart-tick {
+  fill: var(--text-muted);
+  font-size: 9px;
+  font-family: var(--font);
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-line {
+  fill: none;
+  stroke: var(--series-estimate);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.chart-area {
+  fill: var(--series-estimate);
+  fill-opacity: 0.1;
+}
+
+.chart-cursor {
+  stroke: var(--text-muted);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.chart-cursor-dot {
+  fill: var(--series-estimate);
+  stroke: var(--surface-1);
+  stroke-width: 2;
+}
+
+.chart-median {
+  stroke: var(--text-muted);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+.chart-halo-label {
+  fill: var(--text-primary);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  paint-order: stroke;
+  stroke: var(--surface-1);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.chart-hit {
+  fill: transparent;
+  cursor: crosshair;
+}
+
+/* --------------------------------------------------------------------------
+   Alerts (CEIR)
+   -------------------------------------------------------------------------- */
+
+.alert {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  border: 1px solid var(--status-critical);
+  border-left-width: 3px;
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  background: var(--surface-1);
+}
+
+.alert-icon {
+  flex: none;
+  color: var(--status-critical);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.alert-body {
+  min-width: 0;
+}
+
+.alert-title {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--status-critical);
+  margin: 0 0 2px;
+}
+
+.alert-text {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.alert-text code {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-primary);
+}
+
+/* --------------------------------------------------------------------------
+   CDR table
+   -------------------------------------------------------------------------- */
+
+.table-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.table-toolbar label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.table-scroll {
+  max-height: 300px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+table.cdr {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+table.cdr th {
+  position: sticky;
+  top: 0;
+  background: var(--surface-sunken);
+  text-align: left;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+table.cdr td {
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+table.cdr td.mono {
+  font-family: var(--mono);
+  color: var(--text-primary);
+}
+
+table.cdr tr.is-flagged td {
+  background: color-mix(in srgb, var(--status-critical) 8%, transparent);
+}
+
+table.cdr tr.is-current td {
+  background: color-mix(in srgb, var(--series-truth) 9%, transparent);
+}
+
+.type-tag {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 1px 5px;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+
+.type-tag.reg {
+  border-color: var(--series-truth);
+  color: var(--series-truth);
+}
+
+.flag-cell {
+  color: var(--status-critical);
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.table-empty {
+  padding: 20px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.table-caption {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 8px;
+}
+
+/* --------------------------------------------------------------------------
+   Misc
+   -------------------------------------------------------------------------- */
+
+.kv-list {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  font-size: 12px;
+}
+
+.kv-list dt {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.kv-list dd {
+  margin: 0;
+  font-family: var(--mono);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.app-footer {
+  font-size: 11px;
+  color: var(--text-muted);
+  text-align: center;
+  padding: 4px 0 12px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

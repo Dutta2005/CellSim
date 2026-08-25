@@ -1,0 +1,26 @@
+{
+  "name": "@cellsim/sim-core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Simulation core: tower registry, path-loss/RSSI model, phone mobility, CDR/HLR log, least-squares trilateration, CEIR blacklist.",
+  "type": "module",
+  "main": "src/index.js",
+  "types": "index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./src/index.js"
+    }
+  },
+  "files": [
+    "src",
+    "index.d.ts"
+  ],
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "report": "node scripts/accuracy-report.js"
+  },
+  "dependencies": {
+    "mathjs": "^15.2.0"
+  }
+}

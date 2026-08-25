@@ -1,0 +1,21 @@
+{
+  "name": "cellsim",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Educational simulator for GSM/LTE cell-tower trilateration and IMEI-based device tracking. Fully offline — no radio or network access.",
+  "type": "module",
+  "workspaces": [
+    "packages/sim-core",
+    "packages/web"
+  ],
+  "scripts": {
+    "test": "npm run test --workspace @cellsim/sim-core",
+    "report": "npm run report --workspace @cellsim/sim-core",
+    "dev": "npm run dev --workspace @cellsim/web",
+    "build": "npm run build --workspace @cellsim/web",
+    "preview": "npm run preview --workspace @cellsim/web"
+  },
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  }
+}
